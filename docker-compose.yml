@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+
+  db:
+    image: mariadb:10.11
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: glpidb
+      MYSQL_USER: glpiuser
+      MYSQL_PASSWORD: glpipassword
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - glpi_network
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+      restart_policy:
+        condition: on-failure
+
+  glpi:
+    image: diouxx/glpi
+    ports:
+      - "80:80"
+    environment:
+      TIMEZONE: Europe/Paris
+    volumes:
+      - glpi_files:/var/www/html/glpi/files
+      - glpi_plugins:/var/www/html/glpi/plugins
+      - glpi_config:/var/www/html/glpi/config
+    networks:
+      - glpi_network
+    deploy:
+      replicas: 3
+      restart_policy:
+        condition: on-failure
+
+  adminer:
+    image: adminer
+    ports:
+      - "8081:8080"
+    networks:
+      - glpi_network
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+volumes:
+  db_data:
+  glpi_files:
+  glpi_plugins:
+  glpi_config:
+
+networks:
+  glpi_network:
+    driver: overlay
